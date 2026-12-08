@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ForensiScan | Image Tampering Analysis</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-theme">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       GLOBAL NAV (always visible)
+  ═══════════════════════════════════════════════════════════════ -->
+  <header class="top-nav" id="topNav">
+    <div class="nav-container">
+      <div class="brand" id="navBrand" role="button" tabindex="0" aria-label="Go to upload screen">
+        <div class="brand-radar" aria-hidden="true">
+          <div class="radar-sweep"></div>
+          <span class="radar-dot"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FORENSI<span class="highlight">SCAN</span></span>
+          <span class="brand-badge">PROTOTYPE v1.0</span>
+        </div>
+      </div>
+
+      <div class="nav-meta">
+        <div class="system-status" aria-label="Engine status">
+          <span class="status-indicator live" aria-hidden="true"></span>
+          <span class="status-text">ENGINE: <strong class="glow-text">ELA LIVE</strong></span>
+        </div>
+        <div class="model-status" id="modelStatus" aria-label="CNN model status">
+          <span class="status-indicator" id="modelStatusIndicator" aria-hidden="true"></span>
+          <span class="status-text">CNN: <strong id="modelStatusText">CHECKING…</strong></span>
+        </div>
+        <button class="nav-metrics-btn" id="btnMetrics" aria-label="Open benchmark metrics">
+          <span aria-hidden="true">📊</span> Metrics
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       RECENT SCANS BAR (shown once there is history)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="recent-bar" id="recentBar" aria-label="Recent scans" hidden>
+    <span class="recent-label">Recent scans</span>
+    <div class="recent-thumbs" id="recentThumbs" role="list"></div>
+    <button class="recent-clear-btn" id="btnClearRecent" aria-label="Clear recent scans">Clear</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 1 — UPLOAD DASHBOARD
+  ═══════════════════════════════════════════════════════════════ -->
+  <main class="screen" id="screenUpload" aria-label="Upload dashboard">
+    <section class="upload-hero">
+      <div class="hero-badge" aria-hidden="true">DIGITAL MEDIA FORENSICS • ERROR LEVEL ANALYSIS</div>
+      <h1 class="hero-title">Image Tampering &amp; Splicing Detection</h1>
+      <p class="hero-subtitle">
+        Inspect compression inconsistencies using Error Level Analysis,
+        thermal heatmap projection, and CNN-powered anomaly detection.
+      </p>
+    </section>
+
+    <section class="upload-zone-wrap">
+      <!-- Error banner (upload screen) -->
+      <div class="error-banner" id="uploadError" role="alert" hidden>
+        <span class="error-icon" aria-hidden="true">🛑</span>
+        <span class="error-msg" id="uploadErrorMsg"></span>
+        <button class="btn-close-error" id="btnCloseUploadError" aria-label="Dismiss error">×</button>
+      </div>
+
+      <div class="drop-zone" id="dropZone"
+           role="button" tabindex="0"
+           aria-label="Drop zone: drag and drop a JPEG or PNG image here, or press Enter to browse">
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-hidden="true">
+
+        <!-- Empty state -->
+        <div class="dz-empty" id="dzEmpty">
+          <div class="dz-icon-wrap" aria-hidden="true">
+            <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h3 class="dz-heading">Drag &amp; drop JPEG or PNG here</h3>
+          <p class="dz-sub">or <button type="button" class="btn-browse" id="btnBrowse">browse from device</button></p>
+          <p class="dz-note">JPEG / PNG only · Max 10 MB · No video or GIF</p>
+        </div>
+
+        <!-- Preview state -->
+        <div class="dz-preview" id="dzPreview" hidden>
+          <div class="preview-img-wrap">
+            <img id="imagePreview" alt="Selected image preview" class="preview-img">
+          </div>
+          <div class="preview-info">
+            <div class="preview-filename" id="previewFilename">image.jpg</div>
+            <div class="preview-meta" id="previewMeta">0 KB · 0 × 0 px</div>
+            <div class="preview-btns">
+              <button type="button" class="btn-primary" id="btnAnalyze">
+                <span aria-hidden="true">⚡</span> Analyze Image
+              </button>
+              <button type="button" class="btn-secondary" id="btnReset">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample images -->
+      <div class="sample-picker">
+        <span class="sample-label">Try sample image:</span>
+        <div class="sample-buttons" role="group" aria-label="Sample images">
+          <button type="button" class="btn-sample sample-tampered" data-sample="tampered.jpg">
+            <span class="dot red" aria-hidden="true"></span> Tampered JPEG
+          </button>
+          <button type="button" class="btn-sample sample-authentic" data-sample="authentic.jpg">
+            <span class="dot green" aria-hidden="true"></span> Authentic JPEG
+          </button>
+          <button type="button" class="btn-sample" data-sample="sample_lossless.png">
+            <span class="dot blue" aria-hidden="true"></span> Lossless PNG
+          </button>
+          <button type="button" class="btn-sample" data-sample="sample_lowres.jpg">
+            <span class="dot yellow" aria-hidden="true"></span> Low-Res JPEG
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 2 — LIVE PROCESSING VIEW
+  ═══════════════════════════════════════════════════════════════ -->
+  <main class="screen" id="screenProcessing" hidden aria-label="Processing" aria-live="polite">
+    <div class="processing-wrap">
+      <div class="scan-anim" aria-hidden="true">
+        <div class="scan-ring ring1"></div>
+        <div class="scan-ring ring2"></div>
+        <div class="scan-ring ring3"></div>
+        <div class="scan-core"></div>
+      </div>
+      <h2 class="processing-title">Analyzing Image…</h2>
+      <p class="processing-sub" id="processingCurrentStage">Starting up…</p>
+
+      <ol class="stage-list" id="stageList" aria-label="Processing stages">
+        <li class="stage-item" data-stage="validate" id="stageValidate">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Validating image</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="metadata" id="stageMetadata">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Inspecting metadata...</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="ela" id="stageEla">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Running Error Level Analysis (ELA)...</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="frequency" id="stageFrequency">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Running frequency and residual analysis...</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="cnn" id="stageCnn">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name" id="stageCnnLabel">CNN model under process...</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="ai" id="stageAiClassify">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name" id="stageAiLabel">AI-vs-real classification...</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="heatmap" id="stageHeatmap">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Generating heatmaps and regions</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+        <li class="stage-item" data-stage="report" id="stageReport">
+          <span class="stage-icon" aria-hidden="true"></span>
+          <span class="stage-name">Building report</span>
+          <span class="stage-time" aria-hidden="true"></span>
+        </li>
+      </ol>
+    </div>
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 3 — RESULTS DASHBOARD
+  ═══════════════════════════════════════════════════════════════ -->
+  <main class="screen" id="screenResults" hidden aria-label="Results dashboard">
+
+    <!-- ── Error banner (results screen) ─────────────────────────── -->
+    <div class="error-banner" id="resultsError" role="alert" hidden>
+      <span class="error-msg" id="resultsErrorMsg"></span>
+      <button class="btn-close-error" id="btnCloseResultsError" aria-label="Dismiss error">×</button>
+    </div>
+
+    <!-- ── A: Top Dual Verdict Grid (Tampering + AI vs Non-AI) ─────── -->
+    <div class="verdicts-top-grid">
+      <section class="card verdict-card" aria-labelledby="verdictHeading">
+        <div class="card-header">
+          <h3>Tampering Detection (ELA + CNN)</h3>
+        </div>
+        <div class="verdict-grid">
+          <!-- Gauge -->
+          <div class="gauge-col">
+            <div class="gauge-container" role="img" aria-label="Suspicion score gauge">
+              <svg class="gauge-svg" viewBox="0 0 160 160" aria-hidden="true">
+                <circle class="gauge-bg" cx="80" cy="80" r="64"/>
+                <circle class="gauge-fill" id="gaugeCircle" cx="80" cy="80" r="64"/>
+              </svg>
+              <div class="gauge-inner">
+                <span class="gauge-score" id="gaugeScoreText">0.00</span>
+                <span class="gauge-scale">/ 1.00</span>
+              </div>
+            </div>
+            <p class="gauge-label" id="gaugeCaptionSub">ELA Heuristic</p>
+          </div>
+
+          <!-- Verdict summary -->
+          <div class="verdict-summary">
+            <div class="verdict-top-row">
+              <span class="verdict-pill" id="verdictPill">Evaluating…</span>
+              <span class="time-badge" id="timeBadge">
+                <span aria-hidden="true">⚡</span>
+                <span id="timeMs">0</span> ms
+                <span class="target-chip" id="targetChip">&lt; 2 s ✓</span>
+              </span>
+            </div>
+
+            <h2 class="verdict-heading" id="verdictHeading">Suspicion Assessment</h2>
+
+            <!-- Score breakdown table -->
+            <div class="score-breakdown" aria-label="Score breakdown">
+              <div class="sb-row">
+                <span class="sb-label">Final Score</span>
+                <span class="sb-val sb-final" id="sbFinal">—</span>
+                <span class="sb-tooltip" title="Weighted average: 50% CNN + 50% ELA (or ELA only when CNN offline)" aria-label="Formula info" tabindex="0">ⓘ</span>
+              </div>
+              <div class="sb-row">
+                <span class="sb-label">ELA Heuristic</span>
+                <span class="sb-val" id="sbEla">—</span>
+              </div>
+              <div class="sb-row">
+                <span class="sb-label">CNN Score</span>
+                <span class="sb-val" id="sbCnn">—</span>
+              </div>
+              <div class="sb-row">
+                <span class="sb-label">Agreement</span>
+                <span class="sb-val sb-agreement" id="sbAgreement">—</span>
+              </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="verdict-actions">
+              <button type="button" class="btn-action btn-pdf" id="btnPdfReport">
+                <span aria-hidden="true">📄</span> Download PDF Report
+              </button>
+              <button type="button" class="btn-action btn-new" id="btnNewScan">
+                <span aria-hidden="true">🔄</span> Analyze Another Image
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── AI vs Non-AI Forensics Card ───────────────────────────── -->
+      <section class="card ai-forensics-card" id="aiForensicsCard" aria-labelledby="aiForensicsHeading">
+        <div class="card-header">
+          <h3 id="aiForensicsHeading">AI vs Non-AI Forensics</h3>
+          <span class="mode-tag" id="aiModeTag">Heuristic estimate, no trained AI detector loaded</span>
+        </div>
+
+        <!-- Origin & Edit-Type Badges + Confidence Meters -->
+        <div class="ai-verdicts-row">
+          <div class="ai-verdict-box">
+            <span class="ai-verdict-caption">Origin Verdict</span>
+            <span class="ai-verdict-badge" id="aiOriginBadge">—</span>
+            <div class="conf-meter-row">
+              <div class="conf-meter-track" aria-hidden="true">
+                <div class="conf-meter-fill" id="aiOriginMeter" style="width:0%"></div>
+              </div>
+              <span class="conf-meter-text" id="aiOriginConf">—</span>
+            </div>
+          </div>
+
+          <div class="ai-verdict-box">
+            <span class="ai-verdict-caption">Edit-Type Verdict</span>
+            <span class="ai-verdict-badge" id="aiEditBadge">—</span>
+            <div class="conf-meter-track" aria-hidden="true">
+              <div class="conf-meter-fill" id="aiEditMeter" style="width:0%"></div>
+            </div>
+            <div class="conf-meter-text" id="aiEditConf">—</div>
+          </div>
+        </div>
+
+        <!-- Combined Tampering + AI Agreement Summary -->
+        <div class="combined-agreement-box" id="aiCombinedSummary">
+          Evaluating cross-layer forensic agreement…
+        </div>
+
+        <!-- Signal Breakdown Bars -->
+        <div class="signal-breakdown" aria-label="AI forensic signal breakdown">
+          <div class="sig-header-row">
+            <span>Signal Breakdown</span>
+            <span class="sb-tooltip" id="aiFormulaTip" title="Weighted combination of metadata, FFT frequency, residual noise, and patch consistency" tabindex="0">Formula ⓘ</span>
+          </div>
+          <div class="sig-row">
+            <span class="sig-name">Metadata Provenance</span>
+            <div class="sig-bar-track"><div class="sig-bar-fill" id="sigBarMeta" style="width:0%"></div></div>
+            <span class="sig-val" id="sigValMeta">0.00</span>
+          </div>
+          <div class="sig-row">
+            <span class="sig-name">2D FFT Spectrum</span>
+            <div class="sig-bar-track"><div class="sig-bar-fill" id="sigBarFreq" style="width:0%"></div></div>
+            <span class="sig-val" id="sigValFreq">0.00</span>
+          </div>
+          <div class="sig-row">
+            <span class="sig-name">Noise Residual</span>
+            <div class="sig-bar-track"><div class="sig-bar-fill" id="sigBarRes" style="width:0%"></div></div>
+            <span class="sig-val" id="sigValRes">0.00</span>
+          </div>
+          <div class="sig-row">
+            <span class="sig-name">Patch Consistency</span>
+            <div class="sig-bar-track"><div class="sig-bar-fill" id="sigBarPatch" style="width:0%"></div></div>
+            <span class="sig-val" id="sigValPatch">0.00</span>
+          </div>
+          <div class="sig-row sig-row-total">
+            <span class="sig-name">AI Classifier Score</span>
+            <div class="sig-bar-track"><div class="sig-bar-fill sig-fill-accent" id="sigBarCls" style="width:0%"></div></div>
+            <span class="sig-val" id="sigValCls">0.00</span>
+          </div>
+        </div>
+
+        <!-- Expandable Evidence Lists -->
+        <details class="evidence-details" id="aiEvidenceDetails">
+          <summary>View Detailed Evidence &amp; Metadata Findings</summary>
+          <div class="evidence-content">
+            <h4>Origin Evidence</h4>
+            <ul class="evidence-list" id="aiOriginEvidenceList"></ul>
+            <h4>Edit-Type &amp; Copy-Move Evidence</h4>
+            <ul class="evidence-list" id="aiEditEvidenceList"></ul>
+            <h4>Provenance &amp; Tags</h4>
+            <p class="meta-findings-line" id="aiMetaFindingsText">—</p>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- ── B: Interactive Controls ────────────────────────────────── -->
+    <section class="card controls-card" aria-labelledby="controlsHeading">
+      <div class="card-header">
+        <h3 id="controlsHeading">Interactive Controls</h3>
+      </div>
+      <div class="controls-row">
+        <!-- ELA Quality -->
+        <div class="control-group">
+          <label class="ctrl-label" for="elaQualitySlider">
+            ELA Quality: <strong id="elaQualityVal">90</strong>
+          </label>
+          <input type="range" id="elaQualitySlider" class="ctrl-slider"
+                 min="50" max="100" value="90" step="1"
+                 aria-label="ELA quality slider (50–100)">
+          <span class="ctrl-hint">Re-analyze at new quality (debounced)</span>
+        </div>
+
+        <!-- Heatmap Opacity -->
+        <div class="control-group">
+          <label class="ctrl-label" for="opacitySlider">
+            Overlay Opacity: <strong id="opacityVal">52</strong>%
+          </label>
+          <input type="range" id="opacitySlider" class="ctrl-slider"
+                 min="0" max="100" value="52" step="1"
+                 aria-label="Heatmap overlay opacity slider">
+          <span class="ctrl-hint">Applied instantly in browser</span>
+        </div>
+
+        <!-- Heatmap type -->
+        <div class="control-group">
+          <span class="ctrl-label" id="hmtypeLabel">Heatmap Type</span>
+          <div class="toggle-group" role="group" aria-labelledby="hmtypeLabel">
+            <button type="button" class="toggle-btn active" id="btnElaHeatmap"
+                    data-type="ela" aria-pressed="true">ELA Heatmap</button>
+            <button type="button" class="toggle-btn" id="btnGradcam"
+                    data-type="gradcam" aria-pressed="false"
+                    aria-disabled="true" aria-describedby="gradcamTip">CNN Grad-CAM</button>
+          </div>
+          <span class="ctrl-hint" id="gradcamTip" role="tooltip">Needs trained CNN Grad-CAM</span>
+        </div>
+
+        <!-- View mode -->
+        <div class="control-group">
+          <span class="ctrl-label">View Mode</span>
+          <div class="toggle-group" role="group" aria-label="View mode">
+            <button type="button" class="toggle-btn active" id="btnGridView"
+                    data-view="grid" aria-pressed="true">4-Way Grid</button>
+            <button type="button" class="toggle-btn" id="btnSliderView"
+                    data-view="slider" aria-pressed="false">Comparison Slider</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── C: 4-Way Visualizer ────────────────────────────────────── -->
+    <section class="card visualizer-card" aria-labelledby="vizHeading">
+      <div class="card-header">
+        <h3 id="vizHeading">4-Way Forensic Visualizer</h3>
+      </div>
+
+      <!-- 4-Way Grid -->
+      <div class="quad-grid" id="quadGrid">
+        <div class="quad-panel" data-panel="original">
+          <div class="panel-header">
+            <span class="panel-title">1. Original</span>
+            <span class="panel-badge">RAW</span>
+          </div>
+          <div class="image-box">
+            <img id="imgOriginal" src="" alt="Original image" loading="lazy">
+          </div>
+          <div class="panel-footer">Source image</div>
+        </div>
+
+        <div class="quad-panel" data-panel="ela">
+          <div class="panel-header">
+            <span class="panel-title">2. ELA Map</span>
+            <span class="panel-badge cyan" id="elaBadgeQ">Q=90</span>
+          </div>
+          <div class="image-box">
+            <img id="imgEla" src="" alt="ELA residual map" loading="lazy">
+          </div>
+          <div class="panel-footer">
+            Amplified <strong id="footerElaScale">1.0×</strong>
+          </div>
+        </div>
+
+        <div class="quad-panel" data-panel="heatmap">
+          <div class="panel-header">
+            <span class="panel-title">3. Heatmap Overlay</span>
+            <span class="panel-badge orange">INFERNO</span>
+          </div>
+          <div class="image-box heatmap-box">
+            <img id="imgHeatmap" src="" alt="Heatmap overlay" loading="lazy"
+                 class="heatmap-base">
+            <img id="imgHeatmapBlend" src="" alt="" aria-hidden="true"
+                 class="heatmap-orig" style="opacity:0.48">
+          </div>
+          <div class="panel-footer" id="heatmapFooter">Smoothed ELA intensity 52% α-blend</div>
+        </div>
+
+        <div class="quad-panel" data-panel="boxes">
+          <div class="panel-header">
+            <span class="panel-title">4. Highlighted Regions</span>
+            <span class="panel-badge red">ROIs</span>
+          </div>
+          <div class="image-box">
+            <img id="imgBoxes" src="" alt="Detected suspicious regions" loading="lazy">
+          </div>
+          <div class="panel-footer">
+            <span id="footerBoxesCount">0</span> anomaly cluster(s)
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Slider -->
+      <div class="slider-container" id="sliderContainer" hidden>
+        <div class="slider-selector-bar" role="group" aria-label="Compare against">
+          <span>Compare original vs:</span>
+          <button type="button" class="slider-choice active" data-target="heatmap">Heatmap</button>
+          <button type="button" class="slider-choice" data-target="ela">ELA Map</button>
+          <button type="button" class="slider-choice" data-target="boxes">Regions</button>
+        </div>
+        <div class="split-slider-wrapper" id="splitSliderWrapper">
+          <img class="slider-img slider-bg" id="sliderBgImg" src="" alt="Overlay">
+          <div class="slider-fg-wrap" id="sliderFgWrap">
+            <img class="slider-img slider-fg" id="sliderFgImg" src="" alt="Original">
+            <span class="slider-label label-left" aria-hidden="true">ORIGINAL</span>
+          </div>
+          <span class="slider-label label-right" id="sliderRightLabel" aria-hidden="true">HEATMAP</span>
+          <div class="slider-divider" id="sliderDivider" role="slider"
+               aria-label="Comparison slider" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"
+               tabindex="0">
+            <div class="divider-handle" aria-hidden="true">◀ ▶</div>
+          </div>
+        </div>
+        <p class="slider-hint">Drag handle to wipe between views</p>
+      </div>
+    </section>
+
+    <!-- ── C2: Frequency, Noise Residual & Patch Inconsistency Visuals ─ -->
+    <section class="card ai-visuals-card" id="aiVisualsCard" aria-labelledby="aiVizHeading">
+      <div class="card-header">
+        <h3 id="aiVizHeading">Frequency, Noise Residual &amp; Patch Analysis</h3>
+        <div class="ai-viz-actions">
+          <button type="button" class="toggle-btn" id="btnTogglePatchOverlay" aria-pressed="false">
+            Overlay Flagged Patches on Original
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-tri-grid">
+        <div class="quad-panel" data-panel="spectrum">
+          <div class="panel-header">
+            <span class="panel-title">1. 2D FFT &amp; Radial Power Spectrum</span>
+            <span class="panel-badge cyan">FREQUENCY</span>
+          </div>
+          <div class="image-box">
+            <img id="imgPowerSpectrum" src="" alt="2D FFT and radial power spectrum plot" loading="lazy">
+          </div>
+          <div class="panel-footer" id="footerSpectrumStats">Radial power slope &amp; periodic peak scan</div>
+        </div>
+
+        <div class="quad-panel" data-panel="residual">
+          <div class="panel-header">
+            <span class="panel-title">2. Noise Residual Map</span>
+            <span class="panel-badge orange">DENOISED Δ</span>
+          </div>
+          <div class="image-box">
+            <img id="imgResidualMap" src="" alt="Noise residual map" loading="lazy">
+          </div>
+          <div class="panel-footer" id="footerResidualStats">High-frequency sensor noise vs smooth regions</div>
+        </div>
+
+        <div class="quad-panel" data-panel="patch">
+          <div class="panel-header">
+            <span class="panel-title">3. Local Patch Inconsistency</span>
+            <span class="panel-badge red" id="patchBadgeCount">0 FLAGGED</span>
+          </div>
+          <div class="image-box patch-overlay-box">
+            <img id="imgPatchHeatmap" src="" alt="Local patch inconsistency heatmap" loading="lazy">
+            <canvas id="patchOverlayCanvas" class="patch-overlay-canvas" hidden></canvas>
+          </div>
+          <div class="panel-footer" id="footerPatchInfo">Click a flagged patch below or on map to focus</div>
+        </div>
+      </div>
+
+      <!-- Flagged AI Patches & Copy-Move Findings -->
+      <div class="flagged-patches-wrap" id="flaggedPatchesWrap" hidden>
+        <h4 class="sub-section-title">Flagged Local Patch Regions (Click to Focus)</h4>
+        <div class="patch-chips" id="patchChips"></div>
+      </div>
+      <div class="copy-move-banner" id="copyMoveBanner" hidden></div>
+    </section>
+
+    <!-- ── D: Metadata & EXIF ─────────────────────────────────────── -->
+    <div class="stats-row">
+      <!-- Image Info Panel -->
+      <section class="card meta-card" aria-labelledby="metaHeading">
+        <div class="card-header">
+          <h3 id="metaHeading">Image &amp; File Info</h3>
+        </div>
+        <dl class="info-dl" id="imageInfoDl">
+          <div class="dl-row"><dt>Filename</dt><dd id="infoFilename">—</dd></div>
+          <div class="dl-row"><dt>Format</dt><dd id="infoFormat">—</dd></div>
+          <div class="dl-row"><dt>Resolution</dt><dd id="infoRes">—</dd></div>
+          <div class="dl-row"><dt>Megapixels</dt><dd id="infoMP">—</dd></div>
+          <div class="dl-row"><dt>File Size</dt><dd id="infoSize">—</dd></div>
+          <div class="dl-row"><dt>Color Mode</dt><dd id="infoMode">—</dd></div>
+          <div class="dl-row"><dt>ELA Quality</dt><dd id="infoQuality">—</dd></div>
+          <div class="dl-row"><dt>Amplification</dt><dd id="infoScale">—</dd></div>
+        </dl>
+
+        <!-- EXIF -->
+        <div class="exif-section">
+          <div class="card-subheader">
+            <h4>EXIF Metadata</h4>
+          </div>
+          <div id="exifContent">
+            <p class="no-data-msg">Loading…</p>
+          </div>
+        </div>
+
+        <!-- ELA Stats -->
+        <div class="card-subheader" style="margin-top:1rem">
+          <h4>ELA Statistics</h4>
+        </div>
+        <dl class="info-dl">
+          <div class="dl-row"><dt>Mean Error</dt><dd id="statMean">—</dd></div>
+          <div class="dl-row"><dt>Peak Error</dt><dd id="statMax">—</dd></div>
+          <div class="dl-row"><dt>High-Δ Pixels</dt><dd id="statHighRatio">—</dd></div>
+          <div class="dl-row"><dt>Spatial Concentration</dt><dd id="statConcentration">—</dd></div>
+          <div class="dl-row"><dt>Peak/Mean Ratio</dt><dd id="statPeakMean">—</dd></div>
+          <div class="dl-row"><dt>Std Deviation</dt><dd id="statStd">—</dd></div>
+        </dl>
+
+        <!-- Timing -->
+        <div class="card-subheader" style="margin-top:1rem">
+          <h4>Processing Timing</h4>
+        </div>
+        <dl class="info-dl" id="timingDl">
+          <div class="dl-row"><dt>Total</dt><dd id="timingTotal">—</dd></div>
+          <div class="dl-row"><dt>Metadata / EXIF</dt><dd id="timingMeta">—</dd></div>
+          <div class="dl-row"><dt>ELA</dt><dd id="timingEla">—</dd></div>
+          <div class="dl-row"><dt>Heatmap</dt><dd id="timingHeatmap">—</dd></div>
+          <div class="dl-row"><dt>CNN</dt><dd id="timingCnn">—</dd></div>
+          <div class="dl-row"><dt>Freq &amp; Residual</dt><dd id="timingFreq">—</dd></div>
+          <div class="dl-row"><dt>Copy-Move &amp; AI</dt><dd id="timingAi">—</dd></div>
+          <div class="dl-row"><dt>Target (&lt;2 s)</dt><dd id="timingTarget">—</dd></div>
+        </dl>
+      </section>
+
+      <!-- ROI Table -->
+      <section class="card rois-card" aria-labelledby="roiHeading">
+        <div class="card-header">
+          <h3 id="roiHeading">Detected ROIs</h3>
+          <span class="sub-badge" id="roiBadgeCount">0 BOUNDED</span>
+        </div>
+        <div id="roiTableWrap" class="roi-table-wrap">
+          <p class="no-data-msg" id="noRoiMsg">No significant anomaly clusters detected.</p>
+          <table class="roi-table" id="roiTable" hidden aria-label="Region of interest table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Position</th>
+                <th scope="col">Size</th>
+                <th scope="col">Area px</th>
+                <th scope="col">Area %</th>
+                <th scope="col">Mean ELA</th>
+                <th scope="col">Max ELA</th>
+                <th scope="col">Strength</th>
+              </tr>
+            </thead>
+            <tbody id="roiTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── Bottom action row ──────────────────────────────────────── -->
+    <div class="bottom-actions">
+      <button type="button" class="btn-action btn-pdf btn-large" id="btnPdfReportBottom">
+        <span aria-hidden="true">📄</span> Download Detailed PDF Forensic Report
+      </button>
+      <button type="button" class="btn-action btn-new" id="btnNewScanBottom">
+        <span aria-hidden="true">🔄</span> Analyze Another Image
+      </button>
+    </div>
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       METRICS MODAL
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="metricsModal" hidden role="dialog"
+       aria-modal="true" aria-labelledby="metricsModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="metricsModalTitle">Model &amp; Benchmark</h2>
+        <button class="modal-close" id="btnCloseMetrics" aria-label="Close metrics modal">×</button>
+      </div>
+      <div class="modal-tabs" role="tablist" aria-label="Benchmark models">
+        <button type="button" class="modal-tab active" role="tab" id="tabTamperModel" aria-selected="true">
+          Tampering CNN
+        </button>
+        <button type="button" class="modal-tab" role="tab" id="tabAiDetector" aria-selected="false">
+          AI vs Non-AI Detector
+        </button>
+      </div>
+      <div class="modal-body" id="metricsBody">
+        <p class="no-data-msg">Loading…</p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════════════ -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand"><strong>FORENSISCAN</strong> — Media Authenticity &amp; Integrity Analysis</div>
+      <div class="footer-team">
+        <span class="team-label">Team H8 · CSE-H · Guide: G. Rubiya</span>
+        <span class="team-names">
+          S. Tejaswini (2117250020472) ·
+          S. Soundarya (2117250020428) ·
+          S. Sunil (2117250020454)
+        </span>
+      </div>
+      <p class="footer-disclaimer">
+        ELA is an investigative clue, not conclusive proof of digital tampering.
+        Prototype v1.0 for hackathon demonstration.
+      </p>
+      <div class="footer-copy">Built with Flask, Pillow, OpenCV &amp; NumPy</div>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+</body>
+</html>

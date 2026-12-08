@@ -1,0 +1,21 @@
+{
+  "model": "ForensiScan-CNN-v1",
+  "evaluated_timestamp": "2026-11-27",
+  "accuracy": 0.7073,
+  "precision": 0.7,
+  "recall": 0.7,
+  "f1": 0.7,
+  "roc_auc": 0.7262,
+  "confusion_matrix": {
+    "tn": 15,
+    "fp": 6,
+    "fn": 6,
+    "tp": 14
+  },
+  "test_set": {
+    "total": 41,
+    "authentic": 21,
+    "tampered": 20,
+    "source": "Photographic & Splicing ELA Validation Set"
+  }
+}
