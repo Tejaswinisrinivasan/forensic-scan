@@ -78,6 +78,15 @@ python app.py
 
 Open **http://localhost:5000** in your browser.
 
+## ☁️ Deploy to Render
+
+The repository includes a Render Blueprint (`render.yaml`). Push it to GitHub, then:
+
+1. Open **Render → Blueprints → New Blueprint Instance**.
+2. Select the `Tejaswinisrinivasan/forensic-scan` repository.
+3. Render will use Python 3.11.11 and deploy the `forensic-scan` web service.
+4. Wait for the deploy to finish, then open `/api/health` on the generated Render URL.
+
 ---
 
 ## 🧠 Training the AI-vs-Real Detector (`train_ai_detector.py`)
